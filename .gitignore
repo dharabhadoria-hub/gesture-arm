@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# Downloaded model (hand_tracker.py fetches it on first run)
+*.task
+
+# Recorded sessions
+commands_log.jsonl
+
+# ROS 2 build outputs (if a workspace is ever created inside this repo)
+build/
+install/
+log/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
