@@ -18,7 +18,7 @@ The vision code runs in its own Python virtual environment, apart from ROS, so M
 
 - [x] **Phase 1: hand tracking.** MediaPipe HandLandmarker, gesture recognition, smoothing, UDP output
 - [x] **Phase 2: ROS 2 bridge node** (`/hand/pose`, `/hand/grip`, `/hand/enabled`, `/hand/gesture`) with a watchdog
-- [ ] Phase 3: 4-DOF arm + gripper (URDF/xacro) in Gazebo with ros2_control
+- [x] **Phase 3: 5-DOF arm + 2-finger gripper** (URDF/xacro) in Gazebo Classic with ros2_control
 - [ ] Phase 4: inverse kinematics, hand-to-workspace calibration, safety layer
 - [ ] Phase 5: pick-and-place world, metrics (latency, success rate, task time), demo video
 
@@ -80,6 +80,31 @@ cd ~/gesture_arm_ws && colcon build --symlink-install && source install/setup.ba
 ros2 run gesture_arm_bridge udp_bridge          # terminal 1
 python vision/hand_tracker.py                   # terminal 2 (in the venv)
 ros2 topic hz /hand/pose                        # terminal 3
+```
+
+## Phase 3: robot arm in Gazebo
+
+The `ros2/gesture_arm_description` package contains the arm model, its controllers and the simulation launch file.
+
+| Joint | Type | Range | Role |
+|---|---|---|---|
+| `base_yaw` | revolute (z) | ±180° | turn left/right |
+| `shoulder` | revolute (y) | ±97° | lean forward/back |
+| `elbow` | revolute (y) | ±143° | |
+| `wrist_pitch` | revolute (y) | ±115° | keep the gripper level |
+| `wrist_roll` | revolute (z) | ±180° | follows your hand tilt |
+| `finger_left`, `finger_right` | prismatic | 0–3 cm | 7 cm open → 1 cm closed |
+
+- **Size:** links are 0.25 m and 0.22 m long, and the arm reaches about 0.75 m. A `tcp` frame between the fingertips is the target point for the IK in Phase 4.
+- **Controllers** (`ros2_control` via `gazebo_ros2_control`, 100 Hz): `joint_state_broadcaster`, `arm_controller` and `gripper_controller` (both `JointTrajectoryController`, position interface).
+- **Launch order:** Gazebo → spawn the robot → joint state broadcaster → arm and gripper controllers. Each step waits for the previous one, so the controllers never start before the robot exists.
+- **Tests:** the URDF and `controllers.yaml` must agree (every controlled joint exists and has ros2_control interfaces), and every moving link must have inertia, which Gazebo requires.
+
+```bash
+ln -s "$PWD/ros2/gesture_arm_description" ~/gesture_arm_ws/src/
+cd ~/gesture_arm_ws && colcon build --symlink-install && source install/setup.bash
+ros2 launch gesture_arm_description sim.launch.py        # terminal 1
+ros2 run gesture_arm_description demo_motion             # terminal 2
 ```
 
 ## Author

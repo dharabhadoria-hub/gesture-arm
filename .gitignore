@@ -15,8 +15,12 @@ commands_log.jsonl
 build/
 install/
 log/
+*.egg-info/
 
 # Editors / OS
 .vscode/
 .idea/
 .DS_Store
+
+# Debug logs
+logs/

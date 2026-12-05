@@ -1,0 +1,235 @@
+<?xml version="1.0"?>
+<!--
+  GestureArm: 5-DOF arm + 2-finger gripper for Gazebo Classic 11 + ros2_control.
+
+  Joints (all angles in rad, at 0 the arm points straight up):
+    base_yaw     (z)  turn left/right
+    shoulder     (y)  lean forward/back
+    elbow        (y)
+    wrist_pitch  (y)
+    wrist_roll   (z)  rotate the gripper
+    finger_left / finger_right (prismatic, m): 0 = open, 0.03 = closed
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="gesture_arm">
+
+  <!-- ===================== dimensions (m, kg) ===================== -->
+  <xacro:property name="base_r"  value="0.08"/>
+  <xacro:property name="base_h"  value="0.05"/>
+  <xacro:property name="turret_r" value="0.05"/>
+  <xacro:property name="turret_h" value="0.10"/>
+  <xacro:property name="upper_l" value="0.25"/>
+  <xacro:property name="fore_l"  value="0.22"/>
+  <xacro:property name="wrist_l" value="0.06"/>
+  <xacro:property name="link_w"  value="0.04"/>
+  <xacro:property name="palm_h"  value="0.02"/>
+  <xacro:property name="finger_l" value="0.06"/>
+  <xacro:property name="finger_open_y" value="0.04"/>
+
+  <!-- ===================== inertia helpers ===================== -->
+  <xacro:macro name="box_inertial" params="m x y z ox:=0 oy:=0 oz:=0">
+    <inertial>
+      <origin xyz="${ox} ${oy} ${oz}"/>
+      <mass value="${m}"/>
+      <inertia ixx="${m*(y*y+z*z)/12}" ixy="0" ixz="0"
+               iyy="${m*(x*x+z*z)/12}" iyz="0" izz="${m*(x*x+y*y)/12}"/>
+    </inertial>
+  </xacro:macro>
+  <xacro:macro name="cyl_inertial" params="m r h oz:=0">
+    <inertial>
+      <origin xyz="0 0 ${oz}"/>
+      <mass value="${m}"/>
+      <inertia ixx="${m*(3*r*r+h*h)/12}" ixy="0" ixz="0"
+               iyy="${m*(3*r*r+h*h)/12}" iyz="0" izz="${m*r*r/2}"/>
+    </inertial>
+  </xacro:macro>
+
+  <!-- a straight link of length l along +z, starting at its joint -->
+  <xacro:macro name="arm_link" params="name l m color">
+    <link name="${name}">
+      <visual>
+        <origin xyz="0 0 ${l/2}"/>
+        <geometry><box size="${link_w} ${link_w} ${l}"/></geometry>
+        <material name="${color}"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 ${l/2}"/>
+        <geometry><box size="${link_w} ${link_w} ${l}"/></geometry>
+      </collision>
+      <xacro:box_inertial m="${m}" x="${link_w}" y="${link_w}" z="${l}" oz="${l/2}"/>
+    </link>
+  </xacro:macro>
+
+  <material name="grey"><color rgba="0.3 0.3 0.3 1"/></material>
+  <material name="orange"><color rgba="1.0 0.5 0.0 1"/></material>
+  <material name="blue"><color rgba="0.1 0.3 0.8 1"/></material>
+  <material name="black"><color rgba="0.1 0.1 0.1 1"/></material>
+
+  <!-- ===================== links and joints ===================== -->
+  <link name="world"/>
+  <joint name="world_fixed" type="fixed">
+    <parent link="world"/>
+    <child link="base_link"/>
+  </joint>
+
+  <link name="base_link">
+    <visual>
+      <origin xyz="0 0 ${base_h/2}"/>
+      <geometry><cylinder radius="${base_r}" length="${base_h}"/></geometry>
+      <material name="grey"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 ${base_h/2}"/>
+      <geometry><cylinder radius="${base_r}" length="${base_h}"/></geometry>
+    </collision>
+    <xacro:cyl_inertial m="2.0" r="${base_r}" h="${base_h}" oz="${base_h/2}"/>
+  </link>
+
+  <joint name="base_yaw" type="revolute">
+    <parent link="base_link"/>
+    <child link="turret"/>
+    <origin xyz="0 0 ${base_h}"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="${-pi}" upper="${pi}" effort="50" velocity="2.0"/>
+  </joint>
+
+  <link name="turret">
+    <visual>
+      <origin xyz="0 0 ${turret_h/2}"/>
+      <geometry><cylinder radius="${turret_r}" length="${turret_h}"/></geometry>
+      <material name="orange"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 ${turret_h/2}"/>
+      <geometry><cylinder radius="${turret_r}" length="${turret_h}"/></geometry>
+    </collision>
+    <xacro:cyl_inertial m="0.8" r="${turret_r}" h="${turret_h}" oz="${turret_h/2}"/>
+  </link>
+
+  <joint name="shoulder" type="revolute">
+    <parent link="turret"/>
+    <child link="upper_arm"/>
+    <origin xyz="0 0 ${turret_h}"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-1.7" upper="1.7" effort="50" velocity="1.5"/>
+  </joint>
+  <xacro:arm_link name="upper_arm" l="${upper_l}" m="0.5" color="orange"/>
+
+  <joint name="elbow" type="revolute">
+    <parent link="upper_arm"/>
+    <child link="forearm"/>
+    <origin xyz="0 0 ${upper_l}"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-2.5" upper="2.5" effort="30" velocity="1.5"/>
+  </joint>
+  <xacro:arm_link name="forearm" l="${fore_l}" m="0.4" color="orange"/>
+
+  <joint name="wrist_pitch" type="revolute">
+    <parent link="forearm"/>
+    <child link="wrist"/>
+    <origin xyz="0 0 ${fore_l}"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-2.0" upper="2.0" effort="10" velocity="2.0"/>
+  </joint>
+  <xacro:arm_link name="wrist" l="${wrist_l}" m="0.15" color="grey"/>
+
+  <joint name="wrist_roll" type="revolute">
+    <parent link="wrist"/>
+    <child link="palm"/>
+    <origin xyz="0 0 ${wrist_l}"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="${-pi}" upper="${pi}" effort="10" velocity="3.0"/>
+  </joint>
+
+  <link name="palm">
+    <visual>
+      <origin xyz="0 0 ${palm_h/2}"/>
+      <geometry><box size="0.04 0.12 ${palm_h}"/></geometry>
+      <material name="blue"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 ${palm_h/2}"/>
+      <geometry><box size="0.04 0.12 ${palm_h}"/></geometry>
+    </collision>
+    <xacro:box_inertial m="0.1" x="0.04" y="0.12" z="${palm_h}" oz="${palm_h/2}"/>
+  </link>
+
+  <!-- fingers: side = 1 (left, +y) or -1 (right, -y); joint moves inward -->
+  <xacro:macro name="finger" params="side name">
+    <joint name="${name}" type="prismatic">
+      <parent link="palm"/>
+      <child link="${name}_link"/>
+      <origin xyz="0 ${side*finger_open_y} ${palm_h}"/>
+      <axis xyz="0 ${-side} 0"/>
+      <limit lower="0.0" upper="0.03" effort="20" velocity="0.1"/>
+    </joint>
+    <link name="${name}_link">
+      <visual>
+        <origin xyz="0 0 ${finger_l/2}"/>
+        <geometry><box size="0.03 0.01 ${finger_l}"/></geometry>
+        <material name="black"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 ${finger_l/2}"/>
+        <geometry><box size="0.03 0.01 ${finger_l}"/></geometry>
+      </collision>
+      <xacro:box_inertial m="0.03" x="0.03" y="0.01" z="${finger_l}" oz="${finger_l/2}"/>
+    </link>
+    <gazebo reference="${name}_link">
+      <material>Gazebo/Black</material>
+      <mu1>2.0</mu1>
+      <mu2>2.0</mu2>
+      <kp>1000000.0</kp>
+      <kd>100.0</kd>
+      <minDepth>0.001</minDepth>
+    </gazebo>
+  </xacro:macro>
+  <xacro:finger side="1" name="finger_left"/>
+  <xacro:finger side="-1" name="finger_right"/>
+
+  <!-- tool centre point: between the fingertips, used later by IK -->
+  <joint name="tcp_fixed" type="fixed">
+    <parent link="palm"/>
+    <child link="tcp"/>
+    <origin xyz="0 0 ${palm_h + finger_l*0.75}"/>
+  </joint>
+  <link name="tcp"/>
+
+  <!-- ===================== Gazebo colours ===================== -->
+  <gazebo reference="base_link"><material>Gazebo/Grey</material></gazebo>
+  <gazebo reference="turret"><material>Gazebo/Orange</material></gazebo>
+  <gazebo reference="upper_arm"><material>Gazebo/Orange</material></gazebo>
+  <gazebo reference="forearm"><material>Gazebo/Orange</material></gazebo>
+  <gazebo reference="wrist"><material>Gazebo/Grey</material></gazebo>
+  <gazebo reference="palm"><material>Gazebo/Blue</material></gazebo>
+
+  <!-- ===================== ros2_control ===================== -->
+  <xacro:macro name="pos_joint" params="name lo hi">
+    <joint name="${name}">
+      <command_interface name="position">
+        <param name="min">${lo}</param>
+        <param name="max">${hi}</param>
+      </command_interface>
+      <state_interface name="position"><param name="initial_value">0.0</param></state_interface>
+      <state_interface name="velocity"/>
+    </joint>
+  </xacro:macro>
+
+  <ros2_control name="GazeboSystem" type="system">
+    <hardware>
+      <plugin>gazebo_ros2_control/GazeboSystem</plugin>
+    </hardware>
+    <xacro:pos_joint name="base_yaw" lo="${-pi}" hi="${pi}"/>
+    <xacro:pos_joint name="shoulder" lo="-1.7" hi="1.7"/>
+    <xacro:pos_joint name="elbow" lo="-2.5" hi="2.5"/>
+    <xacro:pos_joint name="wrist_pitch" lo="-2.0" hi="2.0"/>
+    <xacro:pos_joint name="wrist_roll" lo="${-pi}" hi="${pi}"/>
+    <xacro:pos_joint name="finger_left" lo="0.0" hi="0.03"/>
+    <xacro:pos_joint name="finger_right" lo="0.0" hi="0.03"/>
+  </ros2_control>
+
+  <gazebo>
+    <plugin filename="libgazebo_ros2_control.so" name="gazebo_ros2_control">
+      <parameters>$(find gesture_arm_description)/config/controllers.yaml</parameters>
+    </plugin>
+  </gazebo>
+</robot>
