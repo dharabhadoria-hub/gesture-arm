@@ -109,4 +109,4 @@ ros2 run gesture_arm_description demo_motion             # terminal 2
 
 ## Author
 
-Prithvi Singh Bhadoria, B.Tech Electronics & Telecommunication, MITS-DU Gwalior
+Dhara Bhadoria, Postgraduate Scholar, IIT Gandhinagar, Gujarat

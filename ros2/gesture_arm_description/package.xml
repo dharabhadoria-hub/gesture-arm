@@ -3,7 +3,7 @@
   <name>gesture_arm_description</name>
   <version>0.1.0</version>
   <description>GestureArm robot model (5-DOF arm + gripper), ros2_control config and Gazebo Classic launch.</description>
-  <maintainer email="prithvi@example.com">Prithvi Singh Bhadoria</maintainer>
+  <maintainer email="dhara@example.com">Dhara Bhadoria</maintainer>
   <license>MIT</license>
   <exec_depend>rclpy</exec_depend>
   <exec_depend>trajectory_msgs</exec_depend>

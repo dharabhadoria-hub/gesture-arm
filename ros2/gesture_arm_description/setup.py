@@ -18,7 +18,7 @@ setup(
     install_requires=["setuptools"],
     tests_require=["pytest"],
     zip_safe=True,
-    maintainer="Prithvi Singh Bhadoria",
+    maintainer="Dhara Bhadoria",
     description="GestureArm robot model and Gazebo launch",
     license="MIT",
     entry_points={

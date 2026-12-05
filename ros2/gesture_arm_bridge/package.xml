@@ -3,7 +3,7 @@
   <name>gesture_arm_bridge</name>
   <version>0.1.0</version>
   <description>Receives hand-tracking commands over UDP and publishes them as ROS 2 topics.</description>
-  <maintainer email="prithvi@example.com">Prithvi Singh Bhadoria</maintainer>
+  <maintainer email="dhara@example.com">Dhara Bhadoria</maintainer>
   <license>MIT</license>
   <exec_depend>rclpy</exec_depend>
   <exec_depend>std_msgs</exec_depend>

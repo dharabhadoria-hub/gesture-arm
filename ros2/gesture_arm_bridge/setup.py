@@ -13,7 +13,7 @@ setup(
     install_requires=["setuptools"],
     tests_require=["pytest"],
     zip_safe=True,
-    maintainer="Prithvi Singh Bhadoria",
+    maintainer="Dhara Bhadoria",
     description="UDP hand commands -> ROS 2 topics",
     license="MIT",
     entry_points={
