@@ -6,7 +6,9 @@
 #
 #   bash "$HOME/CV Project/gesture_arm/ros2/clean_sim.sh"
 
-pkill -f "ros2 launch gesture_arm_description" 2>/dev/null
+pkill -f "ros2 launch gesture_arm_" 2>/dev/null
+pkill -f "gesture_arm_bridge/udp_bridge" 2>/dev/null
+pkill -f "gesture_arm_control/hand_to_arm" 2>/dev/null
 pkill -f "robot_state_publisher" 2>/dev/null
 pkill -f "controller_manager/spawner" 2>/dev/null
 pkill -f "spawn_entity.py" 2>/dev/null

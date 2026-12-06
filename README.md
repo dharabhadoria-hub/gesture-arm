@@ -19,7 +19,7 @@ The vision code runs in its own Python virtual environment, apart from ROS, so M
 - [x] **Phase 1: hand tracking.** MediaPipe HandLandmarker, gesture recognition, smoothing, UDP output
 - [x] **Phase 2: ROS 2 bridge node** (`/hand/pose`, `/hand/grip`, `/hand/enabled`, `/hand/gesture`) with a watchdog
 - [x] **Phase 3: 5-DOF arm + 2-finger gripper** (URDF/xacro) in Gazebo Classic with ros2_control
-- [ ] Phase 4: inverse kinematics, hand-to-workspace calibration, safety layer
+- [x] **Phase 4: hand drives the arm**: analytic IK, hand-to-workspace mapping, safety layer
 - [ ] Phase 5: pick-and-place world, metrics (latency, success rate, task time), demo video
 
 ## Phase 1: hand tracker
@@ -105,6 +105,40 @@ ln -s "$PWD/ros2/gesture_arm_description" ~/gesture_arm_ws/src/
 cd ~/gesture_arm_ws && colcon build --symlink-install && source install/setup.bash
 ros2 launch gesture_arm_description sim.launch.py        # terminal 1
 ros2 run gesture_arm_description demo_motion             # terminal 2
+```
+
+## Phase 4: your hand drives the arm
+
+The `ros2/gesture_arm_control` package contains the `hand_to_arm` node:
+
+```
+/hand/pose → hand_to_target (safe box) → Cartesian speed limit → analytic IK → joint speed limit → arm_controller
+/hand/grip → gripper_controller (sent only when the grip changes)
+```
+
+| Hand | Robot (you stand behind it, webcam facing you) |
+|---|---|
+| Move right / left | Gripper moves right / left (y) |
+| Move up / down | Gripper moves up / down (z) |
+| Move closer to the camera | Gripper reaches further (x) |
+| Tilt | Gripper rotates (independent of base rotation) |
+| Pinch / open | Gripper closes / opens |
+| Fist | Arm freezes |
+
+- **Analytic IK** (`ik.py`): base yaw plus a 2-link planar solution for shoulder and elbow, with the wrist keeping the gripper pointing straight down. For high or far targets the wrist would hit its ±115° limit, so the gripper tilts only as much as needed (at most 0.9 rad). Out-of-reach targets are pulled back to the nearest reachable point.
+- **Verification:** forward kinematics matches PyBullet on the real URDF to 0.0000 mm over 500 random poses. All 729 grid targets in the workspace are reached exactly, with no self-collision.
+- **Safe workspace:** the gripper tip stays in x 0.18–0.38 m, y ±0.22 m, z 0.03–0.35 m. The box is convex and IK-solvable everywhere, so every command is valid.
+- **Safety layer:**
+  - gripper speed limit 0.30 m/s, joint speed limit 1.5 rad/s
+  - the arm holds still on a fist, with no hand, or when hand data is older than 0.5 s
+  - it starts from the measured joint positions, so there's no jump at start-up
+- **Tuning:** all limits and the hand calibration are in `config/teleop.yaml`.
+- **Tests:** 7 unit tests (FK/IK round trip over the whole workspace, joint limits on 2000 random targets, mapping directions, rate limiters).
+
+```bash
+bash ros2/clean_sim.sh                                   # stop leftovers first
+ros2 launch gesture_arm_control teleop.launch.py         # terminal 1: Gazebo + bridge + hand_to_arm
+cd vision && source .venv/bin/activate && python hand_tracker.py   # terminal 2
 ```
 
 ## Author

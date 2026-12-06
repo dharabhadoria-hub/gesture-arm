@@ -1,0 +1,26 @@
+hand_to_arm:
+  ros__parameters:
+    rate: 30.0              # control loop (Hz)
+    max_tcp_speed: 0.30     # gripper speed limit (m/s)
+    max_joint_speed: 1.5    # per-joint speed limit (rad/s)
+    stale_timeout: 0.5      # hold if hand data is older than this (s)
+    roll_gain: 1.0          # set to -1.0 if the gripper turns the wrong way
+    max_hand_roll: 1.2      # hand tilt used, at most (rad, about 70 deg)
+    grip_closed: 0.03       # finger travel when closed (m)
+
+    # safe box for the gripper tip, robot base frame (m)
+    ws_x_min: 0.18
+    ws_x_max: 0.38
+    ws_y_min: -0.22
+    ws_y_max: 0.22
+    ws_z_min: 0.03
+    ws_z_max: 0.35
+
+    # hand calibration: image area your hand uses (0..1) and palm size
+    # (tracker "depth") with your hand far from / near the camera
+    img_x_min: 0.15
+    img_x_max: 0.85
+    img_y_min: 0.15
+    img_y_max: 0.85
+    depth_far: 0.10
+    depth_near: 0.22
